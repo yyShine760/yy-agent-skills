@@ -1,0 +1,14 @@
+{
+  "cases": [
+    {"name": "good-minimal", "expect": [], "absent": []},
+    {"name": "bad-backend", "expect": ["backend-name"]},
+    {"name": "bad-port", "expect": ["port"]},
+    {"name": "bad-tmp-path", "expect": ["tmp-path"]},
+    {"name": "bad-script-tmp", "expect": ["script-tmp-path"]},
+    {"name": "bad-harness-field", "expect": ["harness-field"]},
+    {"name": "bad-substitution", "expect": ["harness-substitution"]},
+    {"name": "bad-missing-file", "expect": ["missing-file"]},
+    {"name": "bad-stale-claim", "expect": ["stale-local-claim"]},
+    {"name": "execution-layer", "expect": ["stale-local-claim"], "absent": ["backend-name", "port"]}
+  ]
+}
