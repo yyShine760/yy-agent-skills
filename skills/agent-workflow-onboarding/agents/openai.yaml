@@ -1,4 +1,4 @@
 interface:
   display_name: "Agent Workflow Onboarding"
-  short_description: "Interactively survey and establish a lean AI-agent collaboration setup (AGENTS.md, Docs/PROJECT.md)"
+  short_description: "Interactively survey and establish a lean AI-agent collaboration setup (AGENTS.md, Docs/PROJECT.md), supporting in-repo, external-repo (symlinked), or hybrid documentation hosting"
   default_prompt: "Use $agent-workflow-onboarding to survey the workspace and propose a lean collaboration setup."

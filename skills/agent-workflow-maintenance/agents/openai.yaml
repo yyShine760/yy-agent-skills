@@ -1,4 +1,4 @@
 interface:
   display_name: "Agent Workflow Maintenance"
-  short_description: "Trigger-driven, single-source-of-truth maintenance for established agent workflows"
+  short_description: "Trigger-driven, single-source-of-truth maintenance for established agent workflows, across code-repo and external docs repositories"
   default_prompt: "Use $agent-workflow-maintenance to check and update project agent workflow."

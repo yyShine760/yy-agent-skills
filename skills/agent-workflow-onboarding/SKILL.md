@@ -54,6 +54,28 @@ Project/
 - **Global Skills:** Cross-project methodology & execution workflows (e.g., `systematic-debugging`, `write-agent-prompts`). Do not generate redundant project-level skills by default.
 - **Project Assets (`AGENTS.md` + `Docs/PROJECT.md`):** Concrete project-specific rules, facts, and verification commands.
 
+### 7. Documentation Hosting & Ownership Boundaries
+Support three documentation hosting modes (user selects via Phase 3 option 3):
+- **A. External local Git repo + workspace absolute symlinks:** documents live in a separate local Git repo and are mounted into the code workspace.
+- **B. Repo-managed (仓内直管):** documents live in the code repo and are committed with the code.
+- **C. Hybrid:** public / version-bound documents stay repo-managed; private and AI-collaboration documents go to the external repo.
+
+Classify every document into exactly one of four ownership categories and never blur the boundary:
+
+| Category | Owning repo | Maintenance policy |
+|---|---|---|
+| **Repo-tracked (仓内受控文档)** | Code repo (`git ls-files` tracked, e.g. `README.md`, module READMEs, team `docs/`) | Also a source of truth; **never relocate, never overlay with a symlink**. Modify only when the user explicitly authorizes a code-repo change |
+| **External Workflow-managed (外置托管文档)** | External docs repo (local Git tracked) | Created by onboarding; incrementally maintained by `agent-workflow-maintenance` after confirmation |
+| **External User-owned (外置用户手写文档)** | External docs repo (local Git tracked) | Read-only reference by default; report drift with suggestions only — never rewrite without explicit named authorization |
+| **Non-Git References (二进制参考资料)** | `Docs/References/` in the external docs repo (ignored by its root `.gitignore`, not committed) | Read-only reference material (PDF/docx/chip manuals/archives); record origin & version, never rewrite, never enter text Git history |
+
+- **Single Source of Truth across repos:** Content already accurately covered by Repo-tracked documents must **not be copied** into external documents — link/index it and add only what the repo lacks or must not go to a remote (local debugging habits, cross-branch global view, troubleshooting logs, private decisions). When repo and external documents conflict, expose the conflict per the Knowledge Authority Order and mark it **需要用户确认**; never silently pick one side.
+- **External repo layout (configurable default convention — never hardcode machine-specific absolute paths):** external docs root defaults to `~/Documents/Projects`. Structure: `<external_docs_root>/<project>/` for single-domain projects; `<external_docs_root>/<project>/<domain>/` when the same repository contains divergent architecture branches / product lines (e.g. `linux` vs `mcu`). Split by **stable documentation domain / product line**, never by temporary feature branches or worktree names; multiple worktrees sharing one architecture share the same `<domain>` directory. If subproject-level `AGENTS.md` files exist (e.g. `<subproject>/AGENTS.md`), mirror the same relative path hierarchy in the external repo so relative links work in both the workspace and the external repo.
+- **Symlink rule:** workspace links are **absolute-path symlinks** into the external repo; never use fragile cross-worktree relative links (e.g. `../sibling_worktree/...`).
+- **Mount collision avoidance:** if the code repo does **not** track `Docs`/`AGENTS.md`, mount directly as `Docs`, `AGENTS.md` (plus `TASKS.md`, platform adapters, subdirectory `AGENTS.md` as needed). If the code repo **already tracks** a same-name `Docs/` (or case-conflicting `docs/`) or `AGENTS.md`, keep the repo-tracked files untouched and mount external documents under fallback names: `.local-docs` (→ external `Docs/`) and `AGENTS.local.md` (→ external `AGENTS.md`, with an explicit proposal note that some agent platforms only auto-load `AGENTS.md` and will not auto-discover `AGENTS.local.md`).
+- **Ignore mechanism priority:** reuse an existing `.gitignore` entry if present; otherwise, when the committed `.gitignore` must not change (e.g. multi-maintainer repos), write local rules to the code repo's **`.git/info/exclude`** (effective for all worktrees of the repo, no `git diff` pollution).
+- **Large binary reference material** belongs in `Docs/References/` and stays out of the external repo's Git history: its root `.gitignore` ignores `**/References/` plus binary formats such as `*.pdf`, `*.docx`, `*.doc`, `*.pptx`, `*.xlsx`, `*.zip`, `*.7z`, `*.tar.*`, `*.bin`, `*.hex`, `*.elf`.
+
 ---
 
 ## Non-negotiable Safety Rules
@@ -110,7 +132,7 @@ Do not automatically skip `README` files, existing docs, build scripts, manifest
 Classify the existing collaboration setup:
 1. **Bootstrap candidate:** No meaningful `AGENTS.md`, `CLAUDE.md`, or docs structure; build/test guidance is absent or weak.
 2. **Reconcile candidate:** Guidance exists, but is fragmented, duplicated across multiple docs/adapters, stale, or conflicting.
-3. **Maintenance candidate:** An intentional `AGENTS.md` and coherent `Docs/PROJECT.md` already exist and need incremental care.
+3. **Maintenance candidate:** An intentional `AGENTS.md` (or `AGENTS.local.md`) and a coherent `Docs/PROJECT.md` (or `.local-docs/`, or a mature split `Docs/*.md` set indexed by a Knowledge Map) already exist and need incremental care.
 
 *For a Maintenance candidate, report the classification and recommend `agent-workflow-maintenance`.*
 
@@ -120,6 +142,9 @@ Inspect the workspace without modifying it:
 - Main entry points, source trees, CI/CD workflows, and hardware/runtime configurations.
 - Existing instruction files (`AGENTS.md`, `CLAUDE.md`, `.cursorrules`, etc.).
 - Version-control status (uncommitted changes, branches).
+- **Documentation inventory via `git ls-files`:** explicitly distinguish repo-tracked documents, untracked local documents, and existing symlinks (resolve their targets with `realpath`). Also report the same repo's `git worktree list` distribution.
+- **Ignore coverage:** check whether the code repo's `.gitignore` and `.git/info/exclude` cover `Docs`, `AGENTS.md`, and related documentation paths.
+- **Existing external docs repo:** if an external documentation directory for this project already exists (e.g. under the default root `~/Documents/Projects/<project>`), report its presence, structure, and `git status`.
 
 ### Phase 2 — Diagnosis (Read-Only)
 Present a concise diagnosis in the conversation:
@@ -129,6 +154,7 @@ Present a concise diagnosis in the conversation:
 4. Existing collaboration guidance state.
 5. Missing or weak documentation areas.
 6. Potential risks (uncommitted changes, secrets, fragile interfaces, conflicting rules).
+7. **Repo-tracked document inventory**, with **mount-collision risks** flagged early (e.g. the repo already tracks `docs/` or `AGENTS.md`, including case-conflicting variants) and **multi-worktree documentation-domain suggestions** (which worktrees should share one `<project>/<domain>` external directory, per the hosting-boundary principles).
 
 Use **需要用户确认** for anything not established by evidence.
 
@@ -148,31 +174,41 @@ Stop and present the structured configuration options.
    C. Evolving 方案（Lean + TASKS.md + Docs/DECISIONS.md 架构决策）
    D. 自定义
 
-3. 平台适配器（仅为不支持原生读取 AGENTS.md 的平台生成极简 Adapter）：
+3. 文档托管模式：
+   A. 外置本地 Git 总仓 + 工作区绝对路径软链（默认根目录 ~/Documents/Projects/<project>[/<domain>]）
+   B. 仓内直管（文档直接留在代码仓，随代码提交到远程）(Recommended)
+   C. 混合模式（公开/版本强绑定文档留代码仓，私有与 AI 协作文档走外置总仓）
+   D. 自定义（指定外置根目录、文档域或避让名称）
+
+4. 平台适配器（仅为不支持原生读取 AGENTS.md 的平台生成极简 Adapter）：
    A. 按需生成（默认：原生支持 AGENTS.md 的平台不生成额外文件，其余生成极简 Adapter） (Recommended)
    B. 仅 AGENTS.md（平台中立标准，不生成任何 Adapter 文件）
    C. 指定平台 Adapter（如 Claude Code / Cursor）
    D. 自定义
 
-4. 文档语言：
+5. 文档语言：
    A. 中文 (Recommended)
    B. 英文
    C. 中英双语
    D. 自定义
 
-5. 文件操作策略：
+6. 文件操作策略：
    A. 仅新增文件 (Recommended)
    B. 允许更新已确认的现有文档
    C. 允许整理/合并旧文档（每次变动需单独确认）
    D. 自定义
 
-6. Onboarding 模式：
+7. Onboarding 模式：
    A. Bootstrap（从零建立 Lean 架构）
    B. Reconcile（收敛/合并已有碎片文档至 PROJECT.md）
    C. 自定义
 ```
 
-Ask the user to reply compactly (e.g., `1A, 2A, 3A, 4A, 5A, 6A`).
+Ask the user to reply compactly (e.g., `1A, 2A, 3B, 4A, 5A, 6A, 7A`).
+
+Follow-up questions when hosting mode A or C is selected:
+- If multiple worktrees or divergent architecture branches/product lines were detected, confirm the `<project>/<domain>` name this initialization belongs to (remember: split by stable domain, not by feature branch or worktree name).
+- If workspace symlinks (`Docs`, `AGENTS.md`, `.local-docs`, `AGENTS.local.md`, etc.) are not already covered by the code repo's `.gitignore`, confirm whether ignore rules go into the code repo's `.git/info/exclude` (default recommendation — no remote pollution) or the project `.gitignore`.
 
 ### Phase 4 — Proposal (Mandatory Second Pause)
 Prepare a concrete file plan based on user choices. State:
@@ -183,6 +219,13 @@ Prepare a concrete file plan based on user choices. State:
 - Files to update or merge (if Reconcile mode).
 - Files explicitly out of scope / untouched.
 - Assumptions, evidence, and unresolved TODO markers.
+
+When hosting mode A (external) or C (hybrid) is selected, the proposal must additionally list:
+- The external source-of-truth path (`<external_docs_root>/<project>[/<domain>]`) and the check/init status of the external repo's Git and its root `.gitignore` (excluding `**/References/` and the binary formats listed in the hosting-boundary principles).
+- The workspace absolute-path **symlink mapping table**, including collision fallback names `.local-docs` / `AGENTS.local.md` when applicable, plus the platform note that some agent platforms only auto-load `AGENTS.md` and will not auto-discover `AGENTS.local.md`.
+- The ignore-rule target: reuse the existing `.gitignore` entry, or write to the code repo's `.git/info/exclude` (default when the committed `.gitignore` must not change).
+- The explicit list of all **Repo-tracked documents left untouched** in the code repo (never relocated, never overlaid).
+- The explicit list of large binary files to be placed under `Docs/References/` (if any), to be excluded from the external repo's Git history.
 
 Wait for explicit user confirmation before writing any file.
 
@@ -202,11 +245,20 @@ Create only the approved files:
 - **`TASKS.md`** (if Tracked/Evolving profile selected): Structured task tracker.
 - **Platform Adapters** (only if requested and platform cannot read `AGENTS.md` natively): Short references pointing to `AGENTS.md` and `Docs/PROJECT.md`.
 
+For external/hybrid hosting modes, additionally:
+- Write the generated files to the external repo paths (`<external_docs_root>/<project>[/<domain>]`) and create **absolute-path symlinks** in the code workspace, then write the agreed ignore entries (existing `.gitignore` or `.git/info/exclude`).
+- Verify: symlinks resolve to their targets, relative links inside documents work in the workspace, and the code repo's `git status` introduces no unignored noise.
+- **Do not run `git commit` in the external repo** — the Git-operation authorization principle applies to the external docs repo as well.
+- When writing `AGENTS.md` and its Knowledge Map: if the `.local-docs` fallback name is used, every Knowledge Map path must reference it accordingly; key Repo-tracked documents may be indexed in the Knowledge Map labeled as `Repo-tracked`.
+
 ### Phase 6 — Review & Handoff
 Report:
 1. Created/updated files and their roles.
 2. Content marked as **TODO** or requiring user confirmation.
 3. Recommended next actions (e.g., using `write-agent-prompts` for task delegation or `agent-workflow-maintenance` for ongoing updates).
+
+For external/hybrid hosting modes, additionally:
+- Provide follow-up commit suggestions **separately for the code repo and for the external docs repo** (the user commits in each repo themselves).
 
 ---
 
