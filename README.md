@@ -45,6 +45,7 @@ Project/
 | Engineering Workflow | **`agent-workflow-maintenance`** | **Trigger-driven**, conservative maintenance that maps change triggers directly to the single source of truth via the `AGENTS.md` Knowledge Map. | Keeping project facts and rules aligned after code, build, or architecture changes. |
 | Engineering Workflow | **`write-agent-prompts`** | Draft, compress, review, or split copy-ready, decision-critical execution prompts for AI subagents. | Delegating tasks to subagents with explicit boundaries, acceptance checks, and zero fluff. |
 | Content & Research | **`content-insight`** | Platform-agnostic content probe: classifies video, image-text notes, threads, and articles, then discovers body text, chapters, subtitles, and comments on YouTube, Douyin, Xiaohongshu, Bilibili, Tieba, X, Weibo, Zhihu, and unfamiliar sites by inspecting real page requests instead of hardcoded adapters. | Retrieving content structure and audience reactions from an arbitrary URL. |
+| Engineering Workflow | **`skill-audit`** | Audit a skill for cross-environment portability: separates task layer from execution layer and flags backend names, ports, absolute paths, and harness-specific fields, with actionable fix suggestions (audit only, never auto-modifies). | Reviewing new or modified skills to confirm they work beyond the current machine. |
 
 ---
 
@@ -133,9 +134,23 @@ yy-agent-skills/
     ├── content-insight/
     │   ├── SKILL.md
     │   ├── reference.md
+    │   ├── agents/
+    │   │   └── openai.yaml
     │   └── scripts/
+    │       ├── common.py
+    │       ├── extract.js
+    │       ├── extract.py
     │       ├── probe.js
     │       └── probe.py
+    ├── skill-audit/
+    │   ├── SKILL.md
+    │   ├── references/
+    │   │   └── rules.md
+    │   ├── scripts/
+    │   │   └── audit.py
+    │   └── tests/
+    │       ├── test_audit.py
+    │       └── corpus/
     └── write-agent-prompts/
         ├── SKILL.md
         └── agents/
