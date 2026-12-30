@@ -22,7 +22,7 @@ Project/
 ### Core Principles
 
 1. **Standard Baseline Rules in `AGENTS.md`:**
-   - **Feature Branch Isolation:** All code changes must occur on independent feature branches cut from `develop` (or confirmed with user). Direct modifications on `main` or `develop` are prohibited.
+   - **Adaptive Branching:** Follow the repository's existing branch model (`main` trunk by default; use `develop` only when the repo actually adopts it). Isolate collaborative, protected-trunk, multi-agent/worktree, and large/high-risk changes on short-lived feature branches; allow small, linear, low-risk edits on the current branch in solo repos via `git diff` review.
    - **Git Operation Authorization:** Never automatically commit, merge, rebase, push, or tag without explicit user approval.
    - **Conventional Commits:** Enforces `<type>(<scope>): <description>` (`feat`, `fix`, `chore`, `build`, `refactor`, `test`, `docs`, `style`).
    - **Verification Mandate:** Mandates *that* verification must occur after changes, referencing `Docs/PROJECT.md`.
@@ -120,6 +120,7 @@ npx skills update
 ```text
 yy-agent-skills/
 ├── .gitignore
+├── AGENTS.md
 ├── LICENSE
 ├── README.md
 └── skills/
@@ -144,6 +145,8 @@ yy-agent-skills/
     │       └── probe.py
     ├── skill-audit/
     │   ├── SKILL.md
+    │   ├── agents/
+    │   │   └── openai.yaml
     │   ├── references/
     │   │   └── rules.md
     │   ├── scripts/

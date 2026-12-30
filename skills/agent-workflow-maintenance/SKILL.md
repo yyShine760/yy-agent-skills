@@ -60,7 +60,7 @@ Before every maintenance action, identify the target file's **owning repo** (cod
 
 Never mix code-repo document changes with external-doc changes; never modify user-owned notes or binary reference material without being explicitly named.
 
-The external docs repo uses the shared convention: root defaults to `~/Documents/Projects` (configurable; never hardcode machine-specific absolute paths), with per-project paths `<external_docs_root>/<project>[/<domain>]`, where `<domain>` is a stable documentation domain / product line shared by all worktrees of the same architecture.
+The external docs repo uses the shared convention: root defaults to `<user-home>/Documents/Projects` (configurable via `<external_docs_root>`; never hardcode machine-specific absolute paths), with per-project paths `<external_docs_root>/<project>[/<domain>]`, where `<domain>` is a stable documentation domain / product line shared by all worktrees of the same architecture.
 
 ---
 

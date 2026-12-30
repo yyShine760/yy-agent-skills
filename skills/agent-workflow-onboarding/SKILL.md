@@ -70,7 +70,7 @@ Classify every document into exactly one of four ownership categories and never 
 | **Non-Git References (二进制参考资料)** | `Docs/References/` in the external docs repo (ignored by its root `.gitignore`, not committed) | Read-only reference material (PDF/docx/chip manuals/archives); record origin & version, never rewrite, never enter text Git history |
 
 - **Single Source of Truth across repos:** Content already accurately covered by Repo-tracked documents must **not be copied** into external documents — link/index it and add only what the repo lacks or must not go to a remote (local debugging habits, cross-branch global view, troubleshooting logs, private decisions). When repo and external documents conflict, expose the conflict per the Knowledge Authority Order and mark it **需要用户确认**; never silently pick one side.
-- **External repo layout (configurable default convention — never hardcode machine-specific absolute paths):** external docs root defaults to `~/Documents/Projects`. Structure: `<external_docs_root>/<project>/` for single-domain projects; `<external_docs_root>/<project>/<domain>/` when the same repository contains divergent architecture branches / product lines (e.g. `linux` vs `mcu`). Split by **stable documentation domain / product line**, never by temporary feature branches or worktree names; multiple worktrees sharing one architecture share the same `<domain>` directory. If subproject-level `AGENTS.md` files exist (e.g. `<subproject>/AGENTS.md`), mirror the same relative path hierarchy in the external repo so relative links work in both the workspace and the external repo.
+- **External repo layout (configurable default convention — never hardcode machine-specific absolute paths):** external docs root defaults to `<user-home>/Documents/Projects`. Structure: `<external_docs_root>/<project>/` for single-domain projects; `<external_docs_root>/<project>/<domain>/` when the same repository contains divergent architecture branches / product lines (e.g. `linux` vs `mcu`). Split by **stable documentation domain / product line**, never by temporary feature branches or worktree names; multiple worktrees sharing one architecture share the same `<domain>` directory. If subproject-level `AGENTS.md` files exist (e.g. `<subproject>/AGENTS.md`), mirror the same relative path hierarchy in the external repo so relative links work in both the workspace and the external repo.
 - **Symlink rule:** workspace links are **absolute-path symlinks** into the external repo; never use fragile cross-worktree relative links (e.g. `../sibling_worktree/...`).
 - **Mount collision avoidance:** if the code repo does **not** track `Docs`/`AGENTS.md`, mount directly as `Docs`, `AGENTS.md` (plus `TASKS.md`, platform adapters, subdirectory `AGENTS.md` as needed). If the code repo **already tracks** a same-name `Docs/` (or case-conflicting `docs/`) or `AGENTS.md`, keep the repo-tracked files untouched and mount external documents under fallback names: `.local-docs` (→ external `Docs/`) and `AGENTS.local.md` (→ external `AGENTS.md`, with an explicit proposal note that some agent platforms only auto-load `AGENTS.md` and will not auto-discover `AGENTS.local.md`).
 - **Ignore mechanism priority:** reuse an existing `.gitignore` entry if present; otherwise, when the committed `.gitignore` must not change (e.g. multi-maintainer repos), write local rules to the code repo's **`.git/info/exclude`** (effective for all worktrees of the repo, no `git diff` pollution).
@@ -144,7 +144,7 @@ Inspect the workspace without modifying it:
 - Version-control status (uncommitted changes, branches).
 - **Documentation inventory via `git ls-files`:** explicitly distinguish repo-tracked documents, untracked local documents, and existing symlinks (resolve their targets with `realpath`). Also report the same repo's `git worktree list` distribution.
 - **Ignore coverage:** check whether the code repo's `.gitignore` and `.git/info/exclude` cover `Docs`, `AGENTS.md`, and related documentation paths.
-- **Existing external docs repo:** if an external documentation directory for this project already exists (e.g. under the default root `~/Documents/Projects/<project>`), report its presence, structure, and `git status`.
+- **Existing external docs repo:** if an external documentation directory for this project already exists (e.g. under the default root `<user-home>/Documents/Projects/<project>`), report its presence, structure, and `git status`.
 
 ### Phase 2 — Diagnosis (Read-Only)
 Present a concise diagnosis in the conversation:
@@ -175,7 +175,7 @@ Stop and present the structured configuration options.
    D. 自定义
 
 3. 文档托管模式：
-   A. 外置本地 Git 总仓 + 工作区绝对路径软链（默认根目录 ~/Documents/Projects/<project>[/<domain>]）
+   A. 外置本地 Git 总仓 + 工作区绝对路径软链（默认根目录 <user-home>/Documents/Projects/<project>[/<domain>]）
    B. 仓内直管（文档直接留在代码仓，随代码提交到远程）(Recommended)
    C. 混合模式（公开/版本强绑定文档留代码仓，私有与 AI 协作文档走外置总仓）
    D. 自定义（指定外置根目录、文档域或避让名称）
@@ -215,7 +215,7 @@ Prepare a concrete file plan based on user choices. State:
 - Files to create with one-line purpose each.
 - Planned sections inside `Docs/PROJECT.md` based on tech stack (Architecture, Build & Verification, Hardware, Protocol, OTA, etc.).
 - Dynamic Knowledge Map table to be placed in `AGENTS.md` (containing only rows for artifacts actually present).
-- Standard Baseline Rules to be embedded into `AGENTS.md` (Git branching, operation approvals, Conventional Commits).
+- Standard Baseline Rules to be embedded into `AGENTS.md` (adaptive Git branching matched to the repo's actual branch model, operation approvals, Conventional Commits).
 - Files to update or merge (if Reconcile mode).
 - Files explicitly out of scope / untouched.
 - Assumptions, evidence, and unresolved TODO markers.
@@ -267,7 +267,10 @@ For external/hybrid hosting modes, additionally:
 Every generated `AGENTS.md` must automatically incorporate these baseline engineering collaboration rules (phrased idiomatically in the target project language):
 
 ### 1. 分支与 Git 操作 (Branching & Git Operations)
-- **独立功能分支开发：** 所有代码修改必须在独立的功能/特性分支上进行，**严禁直接在 `main` 或 `develop` 主分支上修改**。功能分支默认从 `develop` 切出；若项目中尚无 `develop` 分支，或当前改动所属分支不明确，必须先向用户询问确认。
+- **自适应分支策略：** 遵循仓库现有分支模型（单主干项目默认以 `main`/`master` 为基线；仅当仓库实际采用 `develop` 工作流时才从 `develop` 切出）。
+  - **以下场景必须切短期独立分支（做完即合即删），严禁直接修改受保护主干：** 多人协作或受保护主干、多 Agent / worktree 并行任务、大型重构或高风险/实验性改动。
+  - **以下场景允许直接在当前分支修改：** 单人维护的未受保护仓库中，微小、线性、低风险改动（如 typo、文档/配置微调、单文件小修），通过 `git diff` 审查兜底。
+  - 若分支归属或保护策略不明确，先向用户询问确认。
 - **Git 操作授权审批：** 不自动执行 `git commit`、`git merge`、`git rebase`、`git push`、`git tag` 等变更版本历史或远端状态的操作。这些 Git 操作必须事先获得用户明确批准。
 
 ### 2. 提交规范与版本 (Commits & Versioning)
