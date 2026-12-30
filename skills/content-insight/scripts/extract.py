@@ -19,6 +19,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 
 from common import environment, normalize_url, profile_owners, resolve_short_url
 
@@ -86,8 +87,9 @@ def main():
 
     template = open(template_path, "r", encoding="utf-8").read()
     script = template.replace("__ARGS__", json.dumps(payload, ensure_ascii=False))
-    tmp_path = f"/tmp/opencode/content-extract-{os.getpid()}.js"
-    os.makedirs(os.path.dirname(tmp_path), exist_ok=True)
+    tmp_dir = os.path.join(tempfile.gettempdir(), "content-insight")
+    os.makedirs(tmp_dir, exist_ok=True)
+    tmp_path = os.path.join(tmp_dir, f"content-extract-{os.getpid()}.js")
     with open(tmp_path, "w", encoding="utf-8") as f:
         f.write(script)
 

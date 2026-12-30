@@ -31,7 +31,7 @@ python3 <skill-dir>/scripts/probe.py "<url>" \
 
 | 目标 | 网络 | 建议 profile |
 |---|---|---|
-| YouTube / X | 继承代理（不加 `--direct`） | `~/.config/probe-profile` |
+| YouTube / X | 继承代理（不加 `--direct`） | 通用 profile（使用默认或自定义路径） |
 | 抖音 / 小红书 / B 站 / 贴吧 / 微博 / 知乎 | `--direct` | 对应平台 profile |
 
 第一次用某个 profile 时可能需要人工扫码；之后复用。
@@ -211,15 +211,15 @@ python3 -c "import faster_whisper" 2>/dev/null || echo "faster_whisper missing"
 
 ## Engine choice
 
-当前 probe 使用 Playwright 驱动浏览器，因为登录态、签名、SPA 都靠它。
+当前 probe 默认使用持久化浏览器引擎（BROWSER），以兼容登录态、签名和 SPA。
 如果目标站点是静态页面或纯 API，可以改用 HTTP / `yt-dlp`，成本更低：
 
 ```
-HTTP + 结构化数据  →  yt-dlp  →  browser (playwright)
+HTTP + 结构化数据  →  yt-dlp  →  BROWSER（持久化浏览器引擎）
    （最便宜）                    （最通用、最贵）
 ```
 
-详见 `reference.md`。
+具体驱动与选型详见 `reference.md`。
 
 ## Platform notes
 
