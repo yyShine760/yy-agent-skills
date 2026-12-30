@@ -1,0 +1,4 @@
+interface:
+  display_name: "Skill Audit"
+  short_description: "Audit a skill for cross-environment portability (task vs. execution layer, backend names, ports, paths, harness fields)"
+  default_prompt: "Use $skill-audit to audit this skill for cross-environment portability."
